@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ほっこりあたたか 冬のBGM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+  :root {
+    --ink: #2D1810;
+    --bg-top: #FFF5E9;
+    --bg-bottom: #FFE4C4;
+    --warm: #D2691E;
+    --warm-deep: #8B4513;
+    --edge: rgba(45,24,16,0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    color: var(--ink);
+    padding: 36px 18px;
+  }
+  .card { width: 100%; max-width: 420px; text-align: center; }
+  h1 { font-size: 25px; font-weight: 700; margin: 0 0 12px; }
+  .sub { font-size: 14px; color: rgba(45,24,16,0.7); margin: 0 auto 34px; max-width: 300px; }
+
+  .mug-wrap {
+    position: relative;
+    width: 180px;
+    height: 210px;
+    margin: 0 auto 14px;
+  }
+  .steam {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 50px;
+    height: 60px;
+    opacity: 0;
+    z-index: 3;
+  }
+  .steam-wave {
+    position: absolute;
+    width: 8px;
+    height: 30px;
+    background: rgba(255,255,255,0.8);
+    border-radius: 50%;
+    filter: blur(3px);
+  }
+  .steam-wave:nth-child(1) { left: 10px; }
+  .steam-wave:nth-child(2) { left: 20px; }
+  .steam-wave:nth-child(3) { left: 30px; }
+  .mug-wrap.is-playing .steam { opacity: 1; }
+  .mug-wrap.is-playing .steam-wave { animation: steamRise 2.5s ease-in-out infinite; }
+
+  button.mug {
+    position: relative;
+    width: 180px;
+    height: 210px;
+    border: none;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .mug-body {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(20% 8%, 80% 8%, 85% 95%, 15% 95%);
+    background: linear-gradient(135deg, rgba(255,255,255,0.7), rgba(210,105,30,0.15));
+    border: 3px solid var(--edge);
+    overflow: hidden;
+    box-shadow: 0 18px 38px rgba(45,24,16,0.18);
+    border-radius: 8px;
+  }
+  .mug-handle {
+    position: absolute;
+    right: 8px;
+    top: 35%;
+    width: 35px;
+    height: 50px;
+    border: 3px solid var(--edge);
+    border-left: none;
+    border-radius: 0 50% 50% 0;
+  }
+  .liquid {
+    position: absolute;
+    left: -12%;
+    right: -12%;
+    bottom: 0;
+    height: 16%;
+    background: linear-gradient(180deg, #CD853F, var(--warm));
+    transition: height 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  button.mug.is-playing .liquid { height: 74%; }
+
+  .play-icon {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 12px 0 12px 18px;
+    border-color: transparent transparent transparent var(--ink);
+    opacity: 0.85;
+  }
+  button.mug.is-playing .play-icon { display: none; }
+  .stop-icon {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: #FFFAF0;
+    opacity: 0;
+    display: none;
+  }
+  button.mug.is-playing .stop-icon { display: block; opacity: 0.9; }
+
+  .state-label {
+    font-size: 13px;
+    color: var(--warm-deep);
+    margin-bottom: 30px;
+    min-height: 18px;
+  }
+
+  .chips {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+  }
+  .chip {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--edge);
+    background: rgba(255,255,255,0.65);
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--warm);
+    border-color: var(--warm-deep);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(210,105,30,0.4);
+  }
+
+  .volume-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 30px;
+  }
+  .volume-row label { font-size: 12px; color: rgba(45,24,16,0.6); }
+  input[type=range] { width: 140px; accent-color: var(--warm-deep); }
+
+  .tag {
+    font-size: 11px;
+    color: rgba(45,24,16,0.5);
+    border-top: 1px dashed var(--edge);
+    padding-top: 14px;
+  }
+
+  @keyframes steamRise {
+    0% { transform: translateY(0) scaleX(1); opacity: 0; }
+    20% { opacity: 0.7; }
+    100% { transform: translateY(-40px) scaleX(1.5); opacity: 0; }
+  }
+  @keyframes rise {
+    0% { transform: translateY(0) scale(1); opacity: 0; }
+    12% { opacity: 0.9; }
+    100% { transform: translateY(-160px) scale(0.4); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>ほっこりあたたか、<br>冬のBGM</h1>
+  <p class="sub">マグカップをタップして、温かいBGMを流してみて。</p>
+
+  <div class="mug-wrap" id="mugWrap">
+    <div class="steam">
+      <div class="steam-wave"></div>
+      <div class="steam-wave"></div>
+      <div class="steam-wave"></div>
+    </div>
+    <button class="mug" id="playBtn">
+      <span class="mug-body"><span class="liquid"></span></span>
+      <span class="mug-handle"></span>
+      <span class="play-icon"></span>
+      <span class="stop-icon"></span>
+    </button>
+  </div>
+  <div class="state-label" id="stateLabel">タップして再生</div>
+
+  <div style="margin: 20px 0;">好きなブレンドを選んでね</div>
+  <div class="chips" id="chips">
+    <button class="chip" data-layer="melody" aria-pressed="true">🍫 ココア</button>
+    <button class="chip" data-layer="pad" aria-pressed="true">🍯 はちみつ</button>
+    <button class="chip" data-layer="perc" aria-pressed="true">✨ シナモン</button>
+    <button class="chip" data-layer="bass" aria-pressed="true">🔥 ぬくもり</button>
+  </div>
+
+  <div class="volume-row">
+    <label for="vol">音量</label>
+    <input type="range" id="vol" min="-30" max="0" value="-10" step="1">
+  </div>
+
+  <div class="tag">88 BPM ・ Fメジャー ・ 冬の音</div>
+</div>
+
+<script>
+let started = false;
+let isPlaying = false;
+let masterVol, reverb, delay, synth1, synth2, synth3, bass;
+let loop1, loop2, loop3;
+
+const chords = [
+  ["F3","A3","C4","E4"],
+  ["Bb2","D4","F4","A4"],
+  ["C3","E4","G4","B4"],
+  ["G2","B3","D4","F4"]
+];
+let chordIdx = 0;
+
+const melodyNotes = ["F4","G4","A4","C5","D5","F5"];
+const layers = { melody: true, pad: true, perc: true, bass: true };
+
+async function initAudio() {
+  masterVol = new Tone.Volume(parseInt(document.getElementById('vol').value)).toDestination();
+  reverb = new Tone.JCReverb(0.7).connect(masterVol);
+  delay = new Tone.Delay(0.3).connect(reverb);
+  
+  synth1 = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: "triangle" },
+    envelope: { attack: 2, decay: 0.5, sustain: 0.6, release: 2 },
+    volume: -15
+  }).connect(reverb);
+
+  synth2 = new Tone.Synth({
+    oscillator: { type: "sine" },
+    envelope: { attack: 0.05, decay: 0.4, sustain: 0.2, release: 0.5 },
+    volume: -8
+  }).connect(delay);
+
+  synth3 = new Tone.NoiseSynth({
+    noise: { type: "pink" },
+    envelope: { attack: 0.002, decay: 0.06, sustain: 0 },
+    volume: -25
+  }).connect(reverb);
+
+  bass = new Tone.Synth({
+    oscillator: { type: "sine" },
+    envelope: { attack: 0.1, decay: 0.3, sustain: 0.5, release: 0.8 },
+    volume: -12
+  }).connect(masterVol);
+
+  applyMutes();
+
+  loop1 = new Tone.Loop((time) => {
+    const chord = chords[chordIdx % chords.length];
+    synth1.triggerAttackRelease(chord, "1m", time, 0.3);
+    bass.triggerAttackRelease(chord[0], "4n", time, 0.6);
+    bass.triggerAttackRelease(chord[0], "4n", time + 0.5, 0.4);
+    chordIdx++;
+  }, "1m");
+
+  loop2 = new Tone.Loop((time) => {
+    if (Math.random() < 0.4) {
+      const note = melodyNotes[Math.floor(Math.random() * melodyNotes.length)];
+      synth2.triggerAttackRelease(note, "8n", time, 0.5);
+    }
+  }, "8n");
+
+  loop3 = new Tone.Loop((time) => {
+    if (Math.random() < 0.5) {
+      synth3.triggerAttackRelease("16n", time, 0.3);
+    }
+  }, "8n");
+
+  Tone.Transport.bpm.value = 88;
+}
+
+function applyMutes() {
+  if (!synth1) return;
+  synth1.volume.value = layers.pad ? -15 : -100;
+  synth2.volume.value = layers.melody ? -8 : -100;
+  synth3.volume.value = layers.perc ? -25 : -100;
+  bass.volume.value = layers.bass ? -12 : -100;
+}
+
+async function togglePlay() {
+  if (!started) {
+    await Tone.start();
+    await initAudio();
+    started = true;
+  }
+
+  if (!isPlaying) {
+    Tone.Transport.start();
+    loop1.start(0);
+    loop2.start(0);
+    loop3.start(0);
+    isPlaying = true;
+  } else {
+    Tone.Transport.stop();
+    loop1.stop();
+    loop2.stop();
+    loop3.stop();
+    chordIdx = 0;
+    isPlaying = false;
+  }
+
+  updateUI();
+}
+
+function updateUI() {
+  const btn = document.getElementById('playBtn');
+  const wrap = document.getElementById('mugWrap');
+  const label = document.getElementById('stateLabel');
+
+  btn.classList.toggle('is-playing', isPlaying);
+  wrap.classList.toggle('is-playing', isPlaying);
+  label.textContent = isPlaying ? '再生中...' : 'タップして再生';
+}
+
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+
+document.getElementById('vol').addEventListener('input', (e) => {
+  if (masterVol) masterVol.volume.value = parseInt(e.target.value);
+});
+
+document.getElementById('chips').addEventListener('click', (e) => {
+  if (e.target.classList.contains('chip')) {
+    const layer = e.target.dataset.layer;
+    layers[layer] = !layers[layer];
+    e.target.setAttribute('aria-pressed', layers[layer]);
+    applyMutes();
+  }
+});
+</script>
+</body>
+</html>
